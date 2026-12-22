@@ -35,12 +35,12 @@ Search text is normalised the same way in the app and in `tools/serbian.py`: Cyr
 ```sql
 feature(id, lat, lon, tags)      -- OSM nodes: traffic_signals, crossing, stop, speed_camera, level_crossing, toll_booth; tags as JSON
 feature_box                      -- R*Tree (rtree_i32) over features
-way(id, tags, nodes, coords)     -- roads (motorway…service, busway); highway, oneway, junction, name, ref, *lanes*, *maxspeed* tags as JSON
+way(id, tags, nodes, coords)     -- roads (motorway…service, busway); highway, oneway, junction, name, ref, bridge, tunnel, layer, width, placement, *lanes*, *maxspeed* tags as JSON
 way_box                          -- R*Tree (rtree_i32) over ways
-meta(key, value)                 -- schema, country, osm_timestamp, bounds (south,west,north,east in micro-degrees), counts
+meta(key, value)                 -- schema, country, osm_timestamp, bounds (south,west,north,east in micro-degrees), levels, counts
 ```
 
-`nodes` holds the way's node IDs and `coords` its points (latitude, longitude in micro-degrees, alternating), each as zigzag varints of the difference to the previous value, starting from zero. The app answers its road-data requests from this file the way Overpass would, so traffic lights, crossings, crossroads, lane guidance, speed limits and the wrong-way warning work without a server.
+`nodes` holds the way's node IDs and `coords` its points (latitude, longitude in micro-degrees, alternating), each as zigzag varints of the difference to the previous value, starting from zero. The app answers its road-data requests from this file the way Overpass would, so traffic lights, crossings, crossroads, lane guidance, speed limits and the wrong-way warning work without a server. `levels` = 1 says that ways carry `bridge`, `tunnel` and `layer`; for packages without it the app asks Overpass for the levels.
 
 ## Building locally
 

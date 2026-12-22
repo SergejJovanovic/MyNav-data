@@ -172,6 +172,24 @@ class RoadDataTests(unittest.TestCase):
         self.assertEqual(build_roaddata.kept_way_tags(tags),
                          {"highway": "primary", "maxspeed": "50", "turn:lanes:forward": "left|through", "bus:lanes": "|designated", "name": "Bulevar"})
 
+    def test_levels_and_lane_position_are_kept(self):
+        tags = {"highway": "trunk", "bridge": "yes", "tunnel": "no", "layer": "2", "width": "7.5", "placement": "right_of:1"}
+        self.assertEqual(build_roaddata.kept_way_tags([Tag(k, v) for k, v in tags.items()] + [Tag("lit", "yes")]), tags)
+
+    def test_package_says_that_it_has_levels(self):
+        collector = build_roaddata.Collector()
+        collector.ways = [(5, '{"highway":"trunk","bridge":"yes","layer":"1"}', [1, 2], [(44800000, 20440000), (44801000, 20441000)])]
+        with tempfile.TemporaryDirectory() as folder:
+            target = str(pathlib.Path(folder) / "roaddata.sqlite")
+            build_roaddata.write(target, collector, "RS", "2026-12-01T00:00:00Z")
+            db = sqlite3.connect(target)
+            meta = dict(db.execute("SELECT key, value FROM meta"))
+            tags = db.execute("SELECT tags FROM way WHERE id = 5").fetchone()[0]
+            db.close()
+        self.assertEqual(meta["levels"], "1")
+        self.assertEqual(meta["schema"], "1", "The app refuses other schemas")
+        self.assertIn('"bridge":"yes"', tags)
+
     def test_roads_include_links_but_not_footways(self):
         self.assertTrue(build_roaddata.is_road("primary_link"))
         self.assertTrue(build_roaddata.is_road("service"))

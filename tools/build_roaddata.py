@@ -5,7 +5,7 @@ Contents (SQLite, coordinates as integer micro-degrees):
   feature_box                            R*Tree over features
   way(id, tags, nodes, coords)           roads features stand on and that form crossroads, with the tags the app reads
   way_box                                R*Tree over ways
-  meta(key, value)                       schema, country, osm_timestamp, bounds
+  meta(key, value)                       schema, country, osm_timestamp, bounds, levels (1: ways carry bridge, tunnel, layer)
 
 `tags` is a JSON object. `nodes` and `coords` are blobs of zigzag varints: node IDs as deltas, and
 latitude/longitude micro-degrees as deltas (lat, lon, lat, lon…), starting from zero.
@@ -26,7 +26,8 @@ ROADS = {"motorway", "trunk", "primary", "secondary", "tertiary", "unclassified"
 # Same as OSMRoadFeatureTagging.filter(for:) in the app.
 FEATURES = {("highway", "traffic_signals"), ("highway", "crossing"), ("highway", "stop"),
             ("highway", "speed_camera"), ("railway", "level_crossing"), ("barrier", "toll_booth")}
-WAY_KEYS = {"highway", "oneway", "junction", "name", "ref"}
+# bridge, tunnel and layer put roads on their levels; width and placement size and shift their lanes.
+WAY_KEYS = {"highway", "oneway", "junction", "name", "ref", "bridge", "tunnel", "layer", "width", "placement"}
 
 
 def is_road(highway):
@@ -130,6 +131,8 @@ def write(path, collector, country, osm_timestamp):
     db.executemany("INSERT INTO meta VALUES (?,?)", [
         ("schema", str(SCHEMA_VERSION)), ("country", country), ("osm_timestamp", osm_timestamp),
         ("bounds", f"{south},{west},{north},{east}"),
+        # Tells the app that it need not ask a server for bridges and tunnels.
+        ("levels", "1"),
         ("features", str(len(collector.features))), ("ways", str(len(way_rows))),
     ])
     db.commit()
